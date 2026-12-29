@@ -2,6 +2,11 @@
 
 Servicio backend del **Módulo 3** de la plataforma **WAR-UCABOTS**.
 
+## Despliegue en Producción (Render)
+
+- **URL Base:** `https://m3-garaje-billetera.onrender.com`
+- **Healthcheck:** `https://m3-garaje-billetera.onrender.com/health`
+
 ---
 
 ## Stack Tecnológico

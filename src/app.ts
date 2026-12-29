@@ -11,6 +11,14 @@ export function createApp(corsOrigin = '*'): express.Express {
   app.use(cors({ origin: corsOrigin === '*' ? true : corsOrigin.split(',') }));
   app.use(express.json());
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      servicio: 'WAR-BOTS - Módulo 3: Garaje, Ensamblador y Billetera',
+      estado: 'activo',
+      health: '/health',
+    });
+  });
+
   app.get('/health', (_req, res) => {
     res.status(200).json({
       status: 'ok',
