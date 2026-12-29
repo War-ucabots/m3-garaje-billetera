@@ -4,13 +4,14 @@ import { loadEnv } from './config/env';
 
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
+  const app = createApp(env.CORS_ORIGIN);
+
+  app.listen(env.PORT, '0.0.0.0', () => {
+    console.log(`Módulo 3 corriendo en http://0.0.0.0:${env.PORT}`);
+  });
+
   await connectDatabase(env.MONGODB_URI);
   console.log('Conectado a MongoDB (jugadores_garaje_db)');
-
-  const app = createApp(env.CORS_ORIGIN);
-  app.listen(env.PORT, () => {
-    console.log(`Módulo 3 corriendo en http://localhost:${env.PORT}`);
-  });
 }
 
 bootstrap().catch((err: unknown) => {
