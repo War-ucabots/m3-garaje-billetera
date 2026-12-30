@@ -1,5 +1,7 @@
 import cors from 'cors';
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { jugadoresRouter } from './routes/jugadores.routes';
 
@@ -16,8 +18,11 @@ export function createApp(corsOrigin = '*'): express.Express {
       servicio: 'WAR-BOTS - Módulo 3: Garaje, Ensamblador y Billetera',
       estado: 'activo',
       health: '/health',
+      docs: '/docs',
     });
   });
+
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.get('/health', (_req, res) => {
     res.status(200).json({
