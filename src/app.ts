@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { jugadoresRouter } from './routes/jugadores.routes';
+import { robotsRouter } from './routes/robots.routes';
 
   
 
@@ -32,6 +33,7 @@ export function createApp(corsOrigin = '*'): express.Express {
   });
 
   app.use('/api/v1/jugadores', jugadoresRouter);
+  app.use('/api/v1/jugadores', robotsRouter);
  
   app.use(errorHandler);
 

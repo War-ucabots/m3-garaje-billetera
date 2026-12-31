@@ -76,7 +76,7 @@ src/
 ├── routes/
 │   ├── jugadores.routes.ts   # APIs 21, 22, 23 y 30 (listo)
 │   ├── inventario.routes.ts  # APIs 24, 25 y 26 (pendiente)
-│   └── robots.routes.ts      # APIs 27, 28 y 29 (pendiente)
+│   └── robots.routes.ts      # APIs 27, 28 y 29 (listo)
 ├── utils/
 │   └── errors.ts           # Clase AppError y wrapper asyncHandler
 ├── app.ts                  # Configuración de Express, montaje de rutas y errorHandler
@@ -87,11 +87,22 @@ src/
 
 ## Estado de las APIs (21–30)
 
-### Implementadas (`src/routes/jugadores.routes.ts`)
+### Implementadas 
+#### (`src/routes/jugadores.routes.ts`)
 - **API 21:** `POST /api/v1/jugadores/registro` — Crea jugador con `1000` créditos iniciales.
 - **API 22:** `GET /api/v1/jugadores/:id/perfil` — Consulta perfil y saldo actual.
 - **API 23:** `PUT /api/v1/jugadores/:id/saldo` — Débitos/créditos atómicos (`409` si no alcanza el saldo) con idempotencia por `referencia_operacion` y registro en `movimientos_saldo`.
 - **API 30:** `POST /api/v1/jugadores/:id/bancarrota/reset` — Rescate único de `500` créditos si `saldo === 0`, `rescate_utilizado === false` y sin robots operativos (`hp_actual >= 25`).
+
+#### (`src/routes/robots.routes.ts`)
+- **API 27:** `POST /:id/robots/ensamblar`
+  - Recibe `{ robot_id, armas_ids, escudo_id? }`.
+  - Valida que el robot y las piezas pertenezcan al jugador, máximo `2` armas de tipo `'arma'`, `0` o `1` escudo de tipo `'escudo'`, y que no estén equipadas en otro robot.
+  - Devuelve `{ robot_id, fuerza_total, defensa_total }`.
+- **API 28:** `POST /:id/robots/desmontar`
+  - Recibe `{ robot_id }`, limpia `armas_ids = []` y `escudo_id = null`, y devuelve `{ robot_id, estado: 'CHASIS_NUDO', stats_base: { fuerza, defensa } }`.
+- **API 29:** `GET /:id/robots/alineacion`
+  - Devuelve el snapshot completo de robots para la Arena (M4), con `listo_combate: chasis.hp_actual >= 25`.
 
 ### Pendientes por implementar
 
@@ -105,16 +116,6 @@ src/
 - **API 26:** `POST /:id/embargo-piezas`
   - Recibe `{ piezas_confiscadas_ids, motivo? }` (`EMBARGO`, `DEVOLUCION` o `VENTA_EXPRESS`).
   - Retira las piezas o robots completos del inventario y los desequipa de cualquier robot si estaban montados.
-
-#### 2. `src/routes/robots.routes.ts` (`robotsRouter`)
-- **API 27:** `POST /:id/robots/ensamblar`
-  - Recibe `{ robot_id, armas_ids, escudo_id? }`.
-  - Valida que el robot y las piezas pertenezcan al jugador, máximo `2` armas de tipo `'arma'`, `0` o `1` escudo de tipo `'escudo'`, y que no estén equipadas en otro robot.
-  - Devuelve `{ robot_id, fuerza_total, defensa_total }`.
-- **API 28:** `POST /:id/robots/desmontar`
-  - Recibe `{ robot_id }`, limpia `armas_ids = []` y `escudo_id = null`, y devuelve `{ robot_id, estado: 'CHASIS_NUDO', stats_base: { fuerza, defensa } }`.
-- **API 29:** `GET /:id/robots/alineacion`
-  - Devuelve el snapshot completo de robots para la Arena (M4), con `listo_combate: chasis.hp_actual >= 25`.
 
 > **Cómo conectar los nuevos routers en `src/app.ts`:**
 > Móntalos **antes** de `app.use(errorHandler);`:
