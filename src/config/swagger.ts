@@ -23,7 +23,7 @@ export const swaggerSpec: Record<string, unknown> = {
   tags: [
     { name: 'Jugadores y Billetera', description: 'APIs 21, 22, 23 y 30 (Disponibles)' },
     { name: 'Inventario y Embargos', description: 'APIs 24, 25 y 26 (En desarrollo)' },
-    { name: 'Ensamblador y Alineación', description: 'APIs 27, 28 y 29 (En desarrollo)' },
+    { name: 'Ensamblador y Alineación', description: 'APIs 27, 28 y 29 (Disponibles)' },
   ],
   paths: {
     '/api/v1/jugadores/registro': {
@@ -231,9 +231,17 @@ export const swaggerSpec: Record<string, unknown> = {
     '/api/v1/jugadores/{id}/robots/ensamblar': {
       post: {
         tags: ['Ensamblador y Alineación'],
-        summary: 'API 27 — Ensamblar robot (En desarrollo)',
+        summary: 'API 27 — Ensamblar robot',
+        description:
+          'Equipa hasta 2 armas (sin duplicados) y opcionalmente 1 escudo en un robot del jugador. Valida propiedad, tipo de pieza y exclusividad entre robots, y calcula fuerza_total y defensa_total al vuelo.',
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+            description: 'ID del jugador (ObjectId)',
+          },
         ],
         requestBody: {
           required: true,
@@ -243,27 +251,62 @@ export const swaggerSpec: Record<string, unknown> = {
                 type: 'object',
                 required: ['robot_id', 'armas_ids'],
                 properties: {
-                  robot_id: { type: 'string', example: 'rob_001' },
+                  robot_id: {
+                    type: 'string',
+                    description: 'ID del robot (ObjectId)',
+                  },
                   armas_ids: {
                     type: 'array',
+                    maxItems: 2,
                     items: { type: 'string' },
-                    example: ['pza_001', 'pza_002'],
+                    description: 'Lista de hasta 2 IDs de armas (ObjectId)',
                   },
-                  escudo_id: { type: 'string', nullable: true, example: 'pza_003' },
+                  escudo_id: {
+                    type: 'string',
+                    nullable: true,
+                    description: 'ID del escudo (ObjectId) o null',
+                  },
                 },
               },
             },
           },
         },
-        responses: { '200': { description: 'Robot ensamblado con fuerza y defensa totales' } },
+        responses: {
+          '200': {
+            description: 'Robot ensamblado con fuerza y defensa totales calculadas al vuelo',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    robot_id: { type: 'string' },
+                    fuerza_total: { type: 'number', example: 50 },
+                    defensa_total: { type: 'number', example: 45 },
+                  },
+                },
+              },
+            },
+          },
+          '400': { description: 'Datos inválidos, más de 2 armas, IDs duplicados o tipo de pieza incorrecto' },
+          '404': { description: 'Jugador, robot, chasis o pieza no encontrado en el inventario del jugador' },
+          '409': { description: 'Una o más piezas ya están equipadas en otro robot del jugador' },
+        },
       },
     },
     '/api/v1/jugadores/{id}/robots/desmontar': {
       post: {
         tags: ['Ensamblador y Alineación'],
-        summary: 'API 28 — Desmontar robot a Chasis Nudo (En desarrollo)',
+        summary: 'API 28 — Desmontar robot a Chasis Nudo',
+        description:
+          'Desequipa todas las armas y el escudo del robot, dejándolo en estado CHASIS_NUDO con los atributos base de su chasis.',
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+            description: 'ID del jugador (ObjectId)',
+          },
         ],
         requestBody: {
           required: true,
@@ -273,23 +316,90 @@ export const swaggerSpec: Record<string, unknown> = {
                 type: 'object',
                 required: ['robot_id'],
                 properties: {
-                  robot_id: { type: 'string', example: 'rob_001' },
+                  robot_id: {
+                    type: 'string',
+                    description: 'ID del robot (ObjectId)',
+                  },
                 },
               },
             },
           },
         },
-        responses: { '200': { description: 'Robot desmontado a CHASIS_NUDO' } },
+        responses: {
+          '200': {
+            description: 'Robot desmontado a CHASIS_NUDO',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    robot_id: { type: 'string' },
+                    estado: { type: 'string', example: 'CHASIS_NUDO' },
+                    stats_base: {
+                      type: 'object',
+                      properties: {
+                        fuerza: { type: 'number', example: 10 },
+                        defensa: { type: 'number', example: 20 },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '400': { description: 'Datos o ID inválidos' },
+          '404': { description: 'Jugador, robot o chasis no encontrado' },
+        },
       },
     },
     '/api/v1/jugadores/{id}/robots/alineacion': {
       get: {
         tags: ['Ensamblador y Alineación'],
-        summary: 'API 29 — Consultar alineación para combate (En desarrollo)',
+        summary: 'API 29 — Consultar alineación para combate',
+        description:
+          'Devuelve todos los robots del jugador con el snapshot completo de su chasis, armas y escudo, estadísticas totales calculadas al vuelo y el indicador listo_combate (chasis.hp_actual >= 25).',
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+            description: 'ID del jugador (ObjectId)',
+          },
         ],
-        responses: { '200': { description: 'Snapshot completo de robots para la Arena' } },
+        responses: {
+          '200': {
+            description: 'Snapshot completo de robots para la Arena',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    alineacion: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          robot_id: { type: 'string' },
+                          nombre_robot: { type: 'string', example: 'Titan X' },
+                          hp_actual: { type: 'number', example: 80 },
+                          listo_combate: { type: 'boolean', example: true },
+                          fuerza_total: { type: 'number', example: 50 },
+                          defensa_total: { type: 'number', example: 45 },
+                          chasis: { type: 'object' },
+                          armas: { type: 'array', items: { type: 'object' } },
+                          escudo: { type: 'object', nullable: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '400': { description: 'ID inválido' },
+          '404': { description: 'Jugador no encontrado' },
+        },
       },
     },
   },
